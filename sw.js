@@ -1,0 +1,9 @@
+const L='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
+const SHELL=['./','index.html','app.js','manifest.json','icon.png',L+'leaflet.min.css',L+'leaflet.min.js'];
+self.addEventListener('install',e=>e.waitUntil(caches.open('app1').then(c=>c.addAll(SHELL))));
+self.addEventListener('fetch',e=>{
+  e.respondWith(caches.match(e.request).then(hit=>hit||fetch(e.request).then(r=>{
+    if(r.ok){const copy=r.clone();caches.open('kaart').then(c=>c.put(e.request,copy))}
+    return r;
+  })));
+});
