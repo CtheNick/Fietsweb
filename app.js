@@ -2,6 +2,14 @@ const $=id=>document.getElementById(id);
 const map=L.map('map').setView([52.1,5.3],7);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,attribution:'© OpenStreetMap'}).addTo(map);
 let pts=[],cum=[],turns=[],line,dot,pos,watch=null,progress=0,said={},off=false,follow=true,lock;
+let koers=0,draai=0,vorig=null,terug=null,gezegd=0,kant='';
+const richting=h=>{draai+=((h-draai)%360+540)%360-180;$('map').style.transform='rotate('+(-draai)+'deg)'};
+function weg(){if(terug){terug.remove();terug=null}}
+function rij(aan){
+  $('wrap').classList.toggle('rij',aan);
+  if(!aan){$('map').style.transform='';draai=0;weg()}
+  map.dragging[aan?'disable':'enable']();map.invalidateSize();
+}
 const banner=t=>$('banner').textContent=t;
 const store=()=>JSON.parse(localStorage.getItem('routes')||'{}');
 
@@ -65,17 +73,33 @@ function list(){
     row.append(a,x);$('list').append(row);
   });
 }
-$('file').onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
-  const xml=new DOMParser().parseFromString(await f.text(),'application/xml');
+function add(text,name){
+  const xml=new DOMParser().parseFromString(text,'application/xml');
   let n=xml.getElementsByTagName('trkpt');
   if(!n.length)n=xml.getElementsByTagName('rtept');
   const p=Array.from(n,q=>[+q.getAttribute('lat'),+q.getAttribute('lon')]);
-  e.target.value='';
-  if(p.length<2){alert('Geen route gevonden in dit bestand.');return}
-  const s=store();s[f.name.replace(/\.gpx$/i,'')]=p;
+  if(p.length<2){alert('Geen route gevonden.');return}
+  const s=store();s[name]=p;
   try{localStorage.setItem('routes',JSON.stringify(s))}catch(err){alert('Geen ruimte meer. Wis eerst een route.')}
   list();
+}
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  add(await f.text(),f.name.replace(/\.gpx$/i,''));
+  e.target.value='';
+};
+$('haal').onclick=async()=>{
+  const v=$('url').value.trim(),q=new URLSearchParams(v.slice(v.indexOf('#')+1));
+  const lonlats=q.get('lonlats');
+  if(!lonlats||!lonlats.includes(';')){alert('Plak het hele adres van een route met start en einde.');return}
+  const p=new URLSearchParams({lonlats:lonlats.replace(/;/g,'|'),profile:q.get('profile')||'trekking',alternativeidx:q.get('alternativeidx')||'0',format:'gpx'});
+  if(q.get('nogos'))p.set('nogos',q.get('nogos').replace(/;/g,'|'));
+  try{
+    const r=await fetch('https://brouter.de/brouter?'+p);
+    if(!r.ok)throw 0;
+    add(await r.text(),'BRouter '+new Date().toLocaleString('nl-NL'));
+    $('url').value='';
+  }catch(e){alert('Ophalen mislukt. Controleer je internet en het adres.')}
 };
 
 function nearest(p,from,to){
@@ -94,12 +118,20 @@ function nearest(p,from,to){
 function update(p){
   const total=cum[cum.length-1];
   let h=nearest(p,progress-50,progress+300);
-  if(h.off>50)h=nearest(p,progress,total);
-  if(h.off>50){
-    banner('Van de route: '+Math.round(h.off)+' m');
-    if(!off)speak('Je bent van de route af');
+  if(h.off>40)h=nearest(p,progress,total);
+  if(h.off>40){
+    const doel=pointAt(h.at),rel=((bearing(p,doel)-koers)%360+540)%360-180;
+    const k=Math.abs(rel)<35?'rechtdoor':Math.abs(rel)>145?'achter je, keer om':rel>0?(rel<100?'naar rechts':'schuin rechts achter je'):(rel>-100?'naar links':'schuin links achter je');
+    const m=Math.round(h.off/10)*10;
+    banner(m+' m van de route. Terug: '+k);
+    weg();terug=L.polyline([p,doel],{color:'#ff7a00',weight:6,dashArray:'8 10'}).addTo(map);
+    const nu=Date.now();
+    if(!off||nu-gezegd>20000||(k!==kant&&nu-gezegd>8000)){
+      speak('Je bent '+m+' meter van de route. De route is '+k);gezegd=nu;kant=k;
+    }
     off=true;return;
   }
+  if(off){weg();speak('Je bent weer op de route')}
   off=false;progress=h.at;
   if(total-progress<25){speak('Bestemming bereikt');stop();banner('Bestemming bereikt');return}
   const i=turns.findIndex(t=>t.at>progress-5);
@@ -115,21 +147,27 @@ navigator.geolocation.watchPosition(g=>{
   pos=[g.coords.latitude,g.coords.longitude];
   if(!dot)dot=L.circleMarker(pos,{radius:10,color:'#fff',weight:3,fillColor:'#b00020',fillOpacity:1}).addTo(map);
   dot.setLatLng(pos);
-  if(watch&&g.coords.accuracy<40){if(follow)map.setView(pos,17);update(pos)}
+  if(watch&&g.coords.accuracy<40){
+    const h=g.coords.heading;
+    if(h!==null&&!isNaN(h)&&g.coords.speed>1){koers=h;vorig=pos}
+    else if(!vorig)vorig=pos;
+    else if(dist(vorig,pos)>8){koers=bearing(vorig,pos);vorig=pos}
+    richting(koers);map.setView(pos,17,{animate:false});update(pos)
+  }
 },()=>banner('Sta locatie toe in Instellingen'),{enableHighAccuracy:true});
 
 async function awake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(watch&&!document.hidden)awake()});
-function stop(){watch=null;$('go').textContent='Start';if(lock){lock.release();lock=null}}
+function stop(){watch=null;rij(false);$('go').textContent='Start';if(lock){lock.release();lock=null}}
 $('go').onclick=()=>{
   if(watch){stop();return}
   if(!pts.length){banner('Kies eerst een route');return}
   watch=true;progress=0;said={};off=false;follow=true;
-  $('go').textContent='Stop';speak('Navigatie gestart');awake();
+  $('go').textContent='Stop';vorig=null;rij(true);koers=bearing(pts[0],pointAt(25));richting(koers);speak('Navigatie gestart');awake();
   if(pos){map.setView(pos,17);update(pos)}
 };
 map.on('dragstart',()=>follow=false);
-$('me').onclick=()=>{follow=true;if(pos)map.setView(pos,17)};
+$('me').onclick=()=>{if(pos)map.setView(pos,17)};
 $('routes').onclick=()=>{list();$('panel').style.display='block'};
 $('close').onclick=()=>$('panel').style.display='none';
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');

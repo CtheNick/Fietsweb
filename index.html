@@ -8,7 +8,10 @@
 html,body{margin:0;height:100%;font:18px -apple-system,sans-serif;color:#111;background:#fff}
 body{display:flex;flex-direction:column}
 #banner{background:#fff;color:#b00020;border-bottom:5px solid #b00020;font-size:28px;font-weight:800;text-align:center;padding:calc(env(safe-area-inset-top) + 12px) 12px 12px}
-#map{flex:1}
+#wrap{flex:1;position:relative;overflow:hidden}
+#map{position:absolute;inset:0}
+#wrap.rij #map{inset:auto;width:160vmax;height:160vmax;left:50%;top:50%;margin:-80vmax 0 0 -80vmax;transition:transform .8s}
+#bron{position:absolute;right:0;bottom:0;z-index:1000;font-size:11px;background:#fff;padding:1px 4px}
 nav{display:flex;gap:8px;padding:10px 10px calc(env(safe-area-inset-bottom) + 10px)}
 button,.btn{flex:1;font:600 18px -apple-system,sans-serif;padding:14px 4px;border:0;border-radius:8px;background:#b00020;color:#fff;text-align:center}
 #panel{display:none;position:fixed;inset:0;z-index:2000;background:#fff;overflow:auto;padding:calc(env(safe-area-inset-top) + 16px) 16px 30px}
@@ -17,10 +20,12 @@ label.row{display:flex;justify-content:space-between;padding:16px 0}
 input[type=checkbox]{width:28px;height:28px}
 </style></head><body>
 <div id="banner">Kies een route</div>
-<div id="map"></div>
+<div id="wrap"><div id="map"></div><div id="bron">© OpenStreetMap</div></div>
 <nav><button id="routes">Routes</button><button id="go">Start</button><button id="me">Mijn plek</button></nav>
 <div id="panel">
 <label class="btn" style="display:block">Importeer GPX<input id="file" type="file" hidden></label>
+<div style="display:block"><input id="url" placeholder="Plak hier je BRouter-adres" style="box-sizing:border-box;width:100%;font-size:17px;padding:12px"></div>
+<div><button id="haal">Haal BRouter-route op</button></div>
 <div id="list" style="display:block"></div>
 <label class="row">Nederlandse stem<input id="voice" type="checkbox"></label>
 <button id="close" style="width:100%">Sluiten</button>
