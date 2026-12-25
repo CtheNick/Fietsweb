@@ -19,6 +19,7 @@ body{display:flex;flex-direction:column}
 #wrap.rij #map{inset:auto;width:160vmax;height:160vmax;left:50%;top:50%;margin:-80vmax 0 0 -80vmax;transition:transform .8s}
 #zoom{position:absolute;right:10px;top:10px;z-index:1000;display:flex;flex-direction:column;gap:12px}
 #zoom button{width:60px;height:60px;padding:0;font-size:36px;background:#fff;color:#000;border:2px solid #000}
+#kompas{position:absolute;right:10px;top:154px;z-index:1000;width:76px;height:76px;background:#333;border:2px solid #000;border-radius:10px}
 #bron{position:absolute;right:0;bottom:0;z-index:1000;font-size:11px;background:#fff;padding:1px 4px}
 nav{display:flex;gap:8px;padding:10px 10px calc(env(safe-area-inset-bottom) + 10px)}
 button,.btn{flex:1;font:600 18px -apple-system,sans-serif;padding:14px 4px;border:0;border-radius:8px;background:#b00020;color:#fff;text-align:center}
@@ -30,7 +31,9 @@ input[type=checkbox]{width:28px;height:28px}
 <div id="info"><div>Tijd<b id="tijd">--:--</b></div><div>km/u<b id="snel">0</b></div><div>Aankomst<b id="eta">--:--</b></div></div>
 <div id="opties"><label><input id="om" type="checkbox">Tegengestelde route</label><button id="geluid" aria-label="Geluid aan of uit">🔊</button></div>
 <div id="banner">Kies een route</div>
-<div id="wrap"><div id="map"></div><div id="zoom"><button id="in">+</button><button id="uit">−</button></div><div id="bron">© OpenStreetMap</div></div>
+<div id="wrap"><div id="map"></div><div id="zoom"><button id="in">+</button><button id="uit">−</button></div><svg id="kompas" viewBox="-40 -40 80 80" aria-label="Rijrichting rood, noorden wit">
+<g id="noord"><path d="M0-36L8-20H3V0H-3V-20H-8Z" fill="#fff"/><text y="-8" x="10" fill="#fff" font-size="12" font-weight="700">N</text></g>
+<g id="rijpijl"><path d="M0-28L13-8H5V24H-5V-8H-13Z" fill="#e3001b"/></g></svg><div id="bron">© OpenStreetMap</div></div>
 <nav><button id="routes">Routes</button><button id="go">Start</button><button id="me">Mijn plek</button></nav>
 <div id="panel">
 <label class="btn" style="display:block">Importeer GPX<input id="file" type="file" hidden></label>

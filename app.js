@@ -3,11 +3,15 @@ const map=L.map('map').setView([52.1,5.3],7);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,attribution:'© OpenStreetMap'}).addTo(map);
 let pts=[],cum=[],turns=[],line,dot,pos,watch=null,progress=0,said={},off=false,follow=true,lock;
 let koers=0,draai=0,vorig=null,terug=null,gezegd=0,kant='';
-const richting=h=>{draai+=((h-draai)%360+540)%360-180;$('map').style.transform='rotate('+(-draai)+'deg)'};
+function kompas(){
+  $('noord').setAttribute('transform','rotate('+(-draai)+')');
+  $('rijpijl').setAttribute('transform','rotate('+(koers-draai)+')');
+}
+const richting=h=>{draai+=((h-draai)%360+540)%360-180;$('map').style.transform='rotate('+(-draai)+'deg)';kompas()};
 function weg(){if(terug){terug.remove();terug=null}}
 function rij(aan){
   $('wrap').classList.toggle('rij',aan);
-  if(!aan){$('map').style.transform='';draai=0;weg()}
+  if(!aan){$('map').style.transform='';draai=0;kompas();weg()}
   map.dragging[aan?'disable':'enable']();map.invalidateSize();
 }
 let zoom=+localStorage.getItem('zoom')||17;
@@ -210,6 +214,7 @@ navigator.geolocation.watchPosition(g=>{
   pos=[g.coords.latitude,g.coords.longitude];
   if(!dot)dot=L.circleMarker(pos,{radius:10,color:'#fff',weight:3,fillColor:'#b00020',fillOpacity:1}).addTo(map);
   dot.setLatLng(pos);
+  if(!watch&&g.coords.speed>1&&g.coords.heading>=0){koers=g.coords.heading;kompas()}
   if(watch&&g.coords.accuracy<40){
     const h=g.coords.heading;
     if(h!==null&&!isNaN(h)&&g.coords.speed>1){koers=h;vorig=pos}
