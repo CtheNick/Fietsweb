@@ -65,7 +65,7 @@ function findTurns(){
 }
 
 function show(name){
-  stop();$('om').checked=false;
+  stop();$('om').checked=false;naam=name;beurt++;
   pts=store()[name];
   cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
   findTurns();
@@ -75,14 +75,35 @@ function show(name){
   banner(name+', '+(cum[cum.length-1]/1000).toFixed(1)+' km');
   $('panel').style.display='none';
 }
-$('om').onchange=e=>{
-  if(!pts.length){e.target.checked=false;banner('Kies eerst een route');return}
-  pts=pts.slice().reverse();
-  cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
+let naam='',beurt=0;
+function zet(p){
+  pts=p;cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
   findTurns();line.setLatLngs(pts);
   progress=0;said={};off=false;weg();
-  banner(e.target.checked?'Route omgekeerd':'Oorspronkelijke richting');
   if(watch&&pos)update(pos);
+}
+$('om').onchange=async e=>{
+  if(!pts.length){e.target.checked=false;banner('Kies eerst een route');return}
+  const nu=++beurt,heen=store()[naam];
+  if(!e.target.checked){zet(heen);banner('Oorspronkelijke richting');return}
+  zet(heen.slice().reverse());
+  banner('Route opnieuw berekenen…');
+  // Tussenpunten van de omgekeerde route, zodat BRouter dezelfde streek volgt.
+  const n=Math.max(1,Math.min(60,Math.ceil(cum[cum.length-1]/500)));
+  const via=Array.from({length:n+1},(_,i)=>pointAt(cum[cum.length-1]*i/n));
+  const q=new URLSearchParams({lonlats:via.map(p=>p[1].toFixed(6)+','+p[0].toFixed(6)).join('|'),profile:'trekking',alternativeidx:'0',format:'gpx'});
+  try{
+    const r=await fetch('https://brouter.de/brouter?'+q);
+    if(!r.ok)throw 0;
+    const x=new DOMParser().parseFromString(await r.text(),'application/xml');
+    const p=Array.from(x.getElementsByTagName('trkpt'),t=>[+t.getAttribute('lat'),+t.getAttribute('lon')]);
+    if(p.length<2)throw 0;
+    if(nu!==beurt)return;
+    zet(p);banner('Route herberekend, '+(cum[cum.length-1]/1000).toFixed(1)+' km');
+    speak('Route herberekend');
+  }catch(err){
+    if(nu===beurt){banner('Niet herberekend: let op eenrichtingsverkeer');speak('Herberekenen is niet gelukt')}
+  }
 };
 function list(){
   $('list').innerHTML='';
