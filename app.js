@@ -10,6 +10,15 @@ function rij(aan){
   if(!aan){$('map').style.transform='';draai=0;weg()}
   map.dragging[aan?'disable':'enable']();map.invalidateSize();
 }
+let zoom=+localStorage.getItem('zoom')||17;
+map.options.touchZoom='center';
+function kies(z){
+  zoom=Math.max(10,Math.min(19,z));localStorage.setItem('zoom',zoom);
+  if(watch&&pos)map.setView(pos,zoom,{animate:false});else map.setZoom(zoom);
+}
+$('in').onclick=()=>kies(map.getZoom()+1);
+$('uit').onclick=()=>kies(map.getZoom()-1);
+map.on('zoomend',()=>{if(watch){zoom=map.getZoom();localStorage.setItem('zoom',zoom)}});
 const banner=t=>$('banner').textContent=t;
 const store=()=>JSON.parse(localStorage.getItem('routes')||'{}');
 
@@ -169,7 +178,7 @@ navigator.geolocation.watchPosition(g=>{
     if(h!==null&&!isNaN(h)&&g.coords.speed>1){koers=h;vorig=pos}
     else if(!vorig)vorig=pos;
     else if(dist(vorig,pos)>8){koers=bearing(vorig,pos);vorig=pos}
-    richting(koers);map.setView(pos,17,{animate:false});update(pos)
+    richting(koers);map.setView(pos,zoom,{animate:false});update(pos)
   }
 },()=>banner('Sta locatie toe in Instellingen'),{enableHighAccuracy:true});
 
@@ -181,10 +190,10 @@ $('go').onclick=()=>{
   if(!pts.length){banner('Kies eerst een route');return}
   watch=true;progress=0;said={};off=false;follow=true;
   $('go').textContent='Stop';vorig=null;rij(true);koers=bearing(pts[0],pointAt(25));richting(koers);speak('Navigatie gestart');awake();
-  if(pos){map.setView(pos,17);update(pos)}
+  if(pos){map.setView(pos,zoom);update(pos)}
 };
 map.on('dragstart',()=>follow=false);
-$('me').onclick=()=>{if(pos)map.setView(pos,17)};
+$('me').onclick=()=>{if(pos)map.setView(pos,zoom)};
 $('routes').onclick=()=>{list();$('panel').style.display='block'};
 $('close').onclick=()=>$('panel').style.display='none';
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
