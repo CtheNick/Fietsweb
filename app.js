@@ -143,7 +143,24 @@ function update(p){
   else if(d<180&&!said[i+'a']){said[i+'a']=true;speak(msg)}
 }
 
+const uur=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+let gem=15/3.6,laatste=null,gezien=0;
+function snelheid(g){
+  let v=g.coords.speed;
+  const p=[g.coords.latitude,g.coords.longitude],t=g.timestamp;
+  if((v===null||v<0)&&laatste&&t>laatste.t)v=dist(laatste.p,p)/((t-laatste.t)/1000);
+  laatste={p,t};gezien=Date.now();
+  v=g.coords.accuracy<40&&v>0.5?v:0;
+  if(watch&&v>1.5)gem=.95*gem+.05*v;
+  $('snel').textContent=Math.round(v*3.6);
+}
+setInterval(()=>{
+  $('tijd').textContent=uur(Date.now());
+  if(Date.now()-gezien>6000)$('snel').textContent='0';
+  $('eta').textContent=watch&&cum.length?uur(Date.now()+(cum[cum.length-1]-progress)/gem*1000):'--:--';
+},1000);
 navigator.geolocation.watchPosition(g=>{
+  snelheid(g);
   pos=[g.coords.latitude,g.coords.longitude];
   if(!dot)dot=L.circleMarker(pos,{radius:10,color:'#fff',weight:3,fillColor:'#b00020',fillOpacity:1}).addTo(map);
   dot.setLatLng(pos);
