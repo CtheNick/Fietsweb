@@ -1,1 +1,1 @@
-{"name":"FietsNav","short_name":"FietsNav","start_url":"./","display":"standalone","background_color":"#ffffff","icons":[{"src":"icon.png","sizes":"180x180","type":"image/png"}]}
+{"name":"FietsNav","short_name":"FietsNav","start_url":"./","display":"standalone","orientation":"portrait","background_color":"#ffffff","icons":[{"src":"icon.png","sizes":"180x180","type":"image/png"}]}

@@ -5,7 +5,8 @@ let pts=[],cum=[],turns=[],line,dot,pos,watch=null,progress=0,said={},off=false,
 let koers=0,draai=0,vorig=null,terug=null,gezegd=0,kant='';
 function kompas(){
   $('noord').setAttribute('transform','rotate('+(-draai)+')');
-  $('rijpijl').setAttribute('transform','rotate('+(koers-draai)+')');
+  const r=pts.length>1&&cum.length===pts.length?bearing(pointAt(progress),pointAt(progress+50)):koers;
+  $('rijpijl').setAttribute('transform','rotate('+(r-draai)+')');
 }
 const richting=h=>{draai+=((h-draai)%360+540)%360-180;$('map').style.transform='rotate('+(-draai)+'deg)';kompas()};
 function weg(){if(terug){terug.remove();terug=null}}
@@ -75,7 +76,7 @@ function show(name){
   findTurns();
   if(line)line.remove();
   line=L.polyline(pts,{color:'#1455d9',weight:7}).addTo(map);
-  map.fitBounds(line.getBounds());
+  map.fitBounds(line.getBounds());progress=0;kompas();
   banner(name+', '+(cum[cum.length-1]/1000).toFixed(1)+' km');
   $('panel').style.display='none';
 }
@@ -85,6 +86,7 @@ function zet(p){
   findTurns();line.setLatLngs(pts);
   progress=0;said={};off=false;weg();
   if(watch&&pos)update(pos);
+  kompas();
 }
 $('om').onchange=async e=>{
   if(!pts.length){e.target.checked=false;banner('Kies eerst een route');return}
@@ -220,7 +222,7 @@ navigator.geolocation.watchPosition(g=>{
     if(h!==null&&!isNaN(h)&&g.coords.speed>1){koers=h;vorig=pos}
     else if(!vorig)vorig=pos;
     else if(dist(vorig,pos)>8){koers=bearing(vorig,pos);vorig=pos}
-    richting(koers);map.setView(pos,zoom,{animate:false});update(pos)
+    richting(koers);map.setView(pos,zoom,{animate:false});update(pos);kompas()
   }
 },()=>banner('Sta locatie toe in Instellingen'),{enableHighAccuracy:true});
 
