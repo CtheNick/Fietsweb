@@ -23,7 +23,14 @@ const banner=t=>$('banner').textContent=t;
 const store=()=>JSON.parse(localStorage.getItem('routes')||'{}');
 
 $('voice').checked=localStorage.getItem('voice')!=='uit';
-$('voice').onchange=e=>{localStorage.setItem('voice',e.target.checked?'aan':'uit');if(!e.target.checked)speechSynthesis.cancel()};
+function geluid(aan){
+  $('voice').checked=aan;$('geluid').textContent=aan?'🔊':'🔇';
+  localStorage.setItem('voice',aan?'aan':'uit');
+  if(!aan)speechSynthesis.cancel();
+}
+geluid($('voice').checked);
+$('voice').onchange=e=>geluid(e.target.checked);
+$('geluid').onclick=()=>{const aan=!$('voice').checked;geluid(aan);if(aan)speak('Geluid aan')};
 function speak(t){
   if(!$('voice').checked)return;
   const u=new SpeechSynthesisUtterance(t);u.lang='nl-NL';
@@ -58,7 +65,7 @@ function findTurns(){
 }
 
 function show(name){
-  stop();
+  stop();$('om').checked=false;
   pts=store()[name];
   cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
   findTurns();
@@ -68,6 +75,15 @@ function show(name){
   banner(name+', '+(cum[cum.length-1]/1000).toFixed(1)+' km');
   $('panel').style.display='none';
 }
+$('om').onchange=e=>{
+  if(!pts.length){e.target.checked=false;banner('Kies eerst een route');return}
+  pts=pts.slice().reverse();
+  cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
+  findTurns();line.setLatLngs(pts);
+  progress=0;said={};off=false;weg();
+  banner(e.target.checked?'Route omgekeerd':'Oorspronkelijke richting');
+  if(watch&&pos)update(pos);
+};
 function list(){
   $('list').innerHTML='';
   Object.keys(store()).forEach(n=>{

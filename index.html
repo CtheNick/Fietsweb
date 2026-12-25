@@ -11,6 +11,9 @@ body{display:flex;flex-direction:column}
 #info{display:flex;gap:6px;background:#ddd;padding:calc(env(safe-area-inset-top) + 6px) 6px 6px}
 #info div{flex:1;background:#fff;color:#000;border:2px solid #000;border-radius:8px;text-align:center;padding:4px 0;font-size:13px}
 #info b{display:block;font-size:28px;font-variant-numeric:tabular-nums}
+#opties{display:flex;justify-content:space-between;align-items:center;background:#ddd;padding:0 6px 6px}
+#opties label{display:flex;align-items:center;gap:8px;font-weight:600}
+#opties #geluid{flex:0 0 calc((100% - 12px)/3);font-size:28px;padding:4px 0;background:#fff;color:#000;border:2px solid #000}
 #wrap{flex:1;position:relative;overflow:hidden}
 #map{position:absolute;inset:0}
 #wrap.rij #map{inset:auto;width:160vmax;height:160vmax;left:50%;top:50%;margin:-80vmax 0 0 -80vmax;transition:transform .8s}
@@ -25,6 +28,7 @@ label.row{display:flex;justify-content:space-between;padding:16px 0}
 input[type=checkbox]{width:28px;height:28px}
 </style></head><body>
 <div id="info"><div>Tijd<b id="tijd">--:--</b></div><div>km/u<b id="snel">0</b></div><div>Aankomst<b id="eta">--:--</b></div></div>
+<div id="opties"><label><input id="om" type="checkbox">Tegengestelde route</label><button id="geluid" aria-label="Geluid aan of uit">🔊</button></div>
 <div id="banner">Kies een route</div>
 <div id="wrap"><div id="map"></div><div id="zoom"><button id="in">+</button><button id="uit">−</button></div><div id="bron">© OpenStreetMap</div></div>
 <nav><button id="routes">Routes</button><button id="go">Start</button><button id="me">Mijn plek</button></nav>
