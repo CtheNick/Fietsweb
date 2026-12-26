@@ -3,10 +3,16 @@ const map=L.map('map').setView([52.1,5.3],7);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,attribution:'© OpenStreetMap'}).addTo(map);
 let pts=[],cum=[],turns=[],line,dot,pos,watch=null,progress=0,said={},off=false,follow=true,lock;
 let koers=0,draai=0,vorig=null,terug=null,gezegd=0,kant='';
+// Telt door voorbij 360 graden, zodat een pijl altijd de kortste kant op draait.
+const stand={noord:0,rijpijl:0};
+function draaiPijl(id,doel){
+  stand[id]+=((doel-stand[id])%360+540)%360-180;
+  $(id).style.transform='rotate('+stand[id]+'deg)';
+}
 function kompas(){
-  $('noord').setAttribute('transform','rotate('+(-draai)+')');
+  draaiPijl('noord',-draai);
   const r=pts.length>1&&cum.length===pts.length?bearing(pointAt(progress),pointAt(progress+50)):koers;
-  $('rijpijl').setAttribute('transform','rotate('+(r-draai)+')');
+  draaiPijl('rijpijl',r-draai);
 }
 const richting=h=>{draai+=((h-draai)%360+540)%360-180;$('map').style.transform='rotate('+(-draai)+'deg)';kompas()};
 function weg(){if(terug){terug.remove();terug=null}}
@@ -70,7 +76,7 @@ function findTurns(){
 }
 
 function show(name){
-  stop();$('om').checked=false;naam=name;beurt++;
+  stop();$('om').checked=false;naam=name;
   pts=store()[name];
   cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
   findTurns();
@@ -80,7 +86,7 @@ function show(name){
   banner(name+', '+(cum[cum.length-1]/1000).toFixed(1)+' km');
   $('panel').style.display='none';
 }
-let naam='',beurt=0;
+let naam='';
 function zet(p){
   pts=p;cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
   findTurns();line.setLatLngs(pts);
@@ -88,28 +94,11 @@ function zet(p){
   if(watch&&pos)update(pos);
   kompas();
 }
-$('om').onchange=async e=>{
+$('om').onchange=e=>{
   if(!pts.length){e.target.checked=false;banner('Kies eerst een route');return}
-  const nu=++beurt,heen=store()[naam];
-  if(!e.target.checked){zet(heen);banner('Oorspronkelijke richting');return}
-  zet(heen.slice().reverse());
-  banner('Route opnieuw berekenen…');
-  // Tussenpunten van de omgekeerde route, zodat BRouter dezelfde streek volgt.
-  const n=Math.max(1,Math.min(60,Math.ceil(cum[cum.length-1]/500)));
-  const via=Array.from({length:n+1},(_,i)=>pointAt(cum[cum.length-1]*i/n));
-  const q=new URLSearchParams({lonlats:via.map(p=>p[1].toFixed(6)+','+p[0].toFixed(6)).join('|'),profile:'trekking',alternativeidx:'0',format:'gpx'});
-  try{
-    const r=await fetch('https://brouter.de/brouter?'+q);
-    if(!r.ok)throw 0;
-    const x=new DOMParser().parseFromString(await r.text(),'application/xml');
-    const p=Array.from(x.getElementsByTagName('trkpt'),t=>[+t.getAttribute('lat'),+t.getAttribute('lon')]);
-    if(p.length<2)throw 0;
-    if(nu!==beurt)return;
-    zet(p);banner('Route herberekend, '+(cum[cum.length-1]/1000).toFixed(1)+' km');
-    speak('Route herberekend');
-  }catch(err){
-    if(nu===beurt){banner('Niet herberekend: let op eenrichtingsverkeer');speak('Herberekenen is niet gelukt')}
-  }
+  const heen=store()[naam];
+  zet(e.target.checked?heen.slice().reverse():heen);
+  banner(e.target.checked?'Route omgekeerd':'Oorspronkelijke richting');
 };
 function list(){
   $('list').innerHTML='';
