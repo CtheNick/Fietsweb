@@ -1,6 +1,57 @@
 const $=id=>document.getElementById(id);
 const map=L.map('map').setView([52.1,5.3],7);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,attribution:'© OpenStreetMap'}).addTo(map);
+// Kaartgegevens: eerst uit het geheugen van de telefoon, anders van internet.
+const OFM='https://tiles.openfreemap.org/',STIJL=OFM+'styles/liberty';
+async function haalKaart(url){
+  const c=await caches.open('ofm'),k=new URL(url).href;
+  const hit=await c.match(k);if(hit)return hit;
+  const r=await fetch(k);
+  if(!r.ok)throw new Error(r.status);
+  await c.put(k,r.clone());
+  return r;
+}
+maplibregl.addProtocol('bewaar',async q=>{
+  const r=await haalKaart(q.url.slice('bewaar://'.length));
+  return {data:q.type==='json'?await r.json():q.type==='string'?await r.text():await r.arrayBuffer()};
+});
+L.maplibreGL({style:STIJL,pixelRatio:Math.min(devicePixelRatio,2),
+  transformRequest:u=>({url:u.startsWith(OFM)?'bewaar://'+u:u})}).addTo(map);
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+
+async function bewaarKaart(p){
+  banner('Kaart voorbereiden…');
+  try{
+    const stijl=await (await haalKaart(STIJL)).json(),urls=new Set();
+    let sjabloon;
+    for(const b of Object.values(stijl.sources)){
+      if(b.type!=='vector')continue;
+      sjabloon=b.tiles?b.tiles[0]:(await (await haalKaart(b.url)).json()).tiles[0];
+    }
+    // Tegels in een strook langs de route.
+    for(let i=1;i<p.length;i++){
+      const stappen=Math.max(1,Math.ceil(dist(p[i-1],p[i])/300));
+      for(let s=0;s<=stappen;s++){
+        const lat=p[i-1][0]+(p[i][0]-p[i-1][0])*s/stappen,lon=p[i-1][1]+(p[i][1]-p[i-1][1])*s/stappen;
+        for(let z=10;z<=14;z++){
+          const n=2**z,r=lat*Math.PI/180;
+          const x=Math.floor((lon+180)/360*n),y=Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n);
+          for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)
+            urls.add(sjabloon.replace('{z}',z).replace('{x}',x+dx).replace('{y}',y+dy));
+        }
+      }
+    }
+    // Letters (ook Vietnamese) en symbolen.
+    const fonts=new Set(stijl.layers.map(l=>l.layout&&l.layout['text-font']).filter(f=>f&&typeof f[0]==='string').map(f=>f.join(',')));
+    fonts.forEach(f=>[0,256,512,768,7680,8192].forEach(a=>urls.add(stijl.glyphs.replace('{fontstack}',f).replace('{range}',a+'-'+(a+255)))));
+    if(typeof stijl.sprite==='string')['.json','.png','@2x.json','@2x.png'].forEach(e=>urls.add(stijl.sprite+e));
+    const lijst=[...urls];let klaar=0,fout=0;
+    for(let i=0;i<lijst.length;i+=6){
+      await Promise.all(lijst.slice(i,i+6).map(u=>haalKaart(u).catch(()=>fout++).then(()=>klaar++)));
+      banner('Kaart bewaren: '+Math.round(klaar/lijst.length*100)+'%');
+    }
+    banner(fout?'Klaar, maar '+fout+' stukjes mislukt. Probeer nog eens.':'Kaart bewaard voor zonder internet');
+  }catch(e){banner('Kaart bewaren mislukt. Controleer je internet.')}
+}
 let pts=[],cum=[],turns=[],line,dot,pos,watch=null,progress=0,said={},off=false,follow=true,lock;
 let koers=0,draai=0,vorig=null,terug=null,gezegd=0,kant='';
 // Telt door voorbij 360 graden, zodat een pijl altijd de kortste kant op draait.
@@ -111,7 +162,10 @@ function list(){
       if(!sure){sure=true;x.textContent='Zeker?';return}
       const s=store();delete s[n];localStorage.setItem('routes',JSON.stringify(s));list();
     };
-    row.append(a,x);$('list').append(row);
+    const k=document.createElement('button');
+    k.textContent='⬇ Kaart';k.style.flex='0 0 100px';k.style.background='#1455d9';
+    k.onclick=()=>{show(n);bewaarKaart(pts)};
+    row.append(a,k,x);$('list').append(row);
   });
 }
 function add(text,name){
