@@ -55,13 +55,12 @@ async function bewaarKaart(p){
 let pts=[],cum=[],turns=[],line,dot,pos,watch=null,progress=0,said={},off=false,follow=true,lock;
 let koers=0,draai=0,vorig=null,terug=null,gezegd=0,kant='';
 // Telt door voorbij 360 graden, zodat een pijl altijd de kortste kant op draait.
-const stand={noord:0,rijpijl:0};
+const stand={rijpijl:0};
 function draaiPijl(id,doel){
   stand[id]+=((doel-stand[id])%360+540)%360-180;
   $(id).style.transform='rotate('+stand[id]+'deg)';
 }
 function kompas(){
-  draaiPijl('noord',-draai);
   const r=pts.length>1&&cum.length===pts.length?bearing(pointAt(progress),pointAt(progress+50)):koers;
   draaiPijl('rijpijl',r-draai);
 }
